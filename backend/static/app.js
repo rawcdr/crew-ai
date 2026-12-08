@@ -172,16 +172,16 @@
       { key: "medium", label: "Medium", color: "#b9f358", count: sevMap.medium },
       { key: "low", label: "Low", color: "#22c55e", count: sevMap.low },
     ];
-    const R = 44, CX = 60, CY = 60, C = 2 * Math.PI * R;
+    const R = 64, CX = 90, CY = 90, C = 2 * Math.PI * R;
     let offset = 0;
     const circles =
       total === 0
-        ? `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="#ecece4" stroke-width="13"/>`
+        ? `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="#ecece4" stroke-width="18"/>`
         : segs
             .filter((s) => s.count > 0)
             .map((s) => {
               const len = (s.count / total) * C;
-              const str = `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${s.color}" stroke-width="13" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${CX} ${CY})"/>`;
+              const str = `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${s.color}" stroke-width="18" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${CX} ${CY})"/>`;
               offset += len;
               return str;
             })
@@ -189,8 +189,8 @@
 
     donutSvg.innerHTML = `
       ${circles}
-      <text x="${CX}" y="${CY - 1}" text-anchor="middle" font-size="18" font-weight="700" fill="#161b12">${total}</text>
-      <text x="${CX}" y="${CY + 13}" text-anchor="middle" font-size="9.5" fill="#84897e">Incidents</text>
+      <text x="${CX}" y="${CY - 2}" text-anchor="middle" font-size="24" font-weight="700" fill="#161b12">${total}</text>
+      <text x="${CX}" y="${CY + 16}" text-anchor="middle" font-size="11" fill="#84897e">Incidents</text>
     `;
 
     document.getElementById("severityLegend").innerHTML = segs
