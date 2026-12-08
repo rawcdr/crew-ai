@@ -697,7 +697,8 @@ tr.clickable-row:hover {
   overflow-y: auto;
 }
 
-#tab-overview.view-section.active {
+#tab-overview.view-section.active,
+#tab-predictions.view-section.active {
   overflow: hidden;
 }
 

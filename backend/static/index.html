@@ -35,7 +35,7 @@
             <span class="nav-dot"></span> Advisor &amp; NL Chat
           </button>
           <button class="nav-btn" data-tab="predictions">
-            <span class="nav-dot"></span> Predictions &amp; Models
+            <span class="nav-dot"></span> Predictions &amp; Forecasts
           </button>
         </nav>
       </div>
@@ -282,33 +282,17 @@
         </div>
       </section>
 
-      <!-- TAB 5: PREDICTIONS & MODEL BENCHMARKS -->
+      <!-- TAB 5: PREDICTIONS & ESCALATION FORECASTS -->
       <section id="tab-predictions" class="view-section">
-        <div class="two-col" style="margin-bottom:18px;">
-          <div class="card">
-            <div class="card-head">
-              <h2 class="card-title">BGL 30-Min Chronological Onset Forecaster</h2>
-              <span class="badge badge-low">Trained Precursor Model</span>
-            </div>
-            <div id="bglForecasterBox" class="card-meta">Loading evaluation metrics...</div>
-          </div>
-          <div class="card">
-            <div class="card-head">
-              <h2 class="card-title">Specialist Agent Benchmarks (Phase 1 Held-Out Tests)</h2>
-              <span class="badge badge-neutral">No Retraining Needed</span>
-            </div>
-            <div id="agentBenchmarksBox" class="card-meta">Loading benchmarks...</div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
+        <div class="card recent-incidents-card">
+          <div class="card-head" style="margin-bottom:8px;">
             <div>
               <h2 class="card-title">Runtime Incident Escalation Forecasts</h2>
               <span class="card-meta">Explicitly distinguishes trained forecasts from heuristic escalation estimates</span>
             </div>
+            <span class="card-meta" id="predictionsTotalMeta">-- predictions</span>
           </div>
-          <div class="table-wrap">
+          <div class="table-wrap table-scroll-incidents">
             <table>
               <thead>
                 <tr>

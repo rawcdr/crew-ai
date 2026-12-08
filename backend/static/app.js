@@ -177,7 +177,7 @@
     incidents: ["Incidents & Evidence Graph", "Interactive cross-system root-cause graph, timeline & raw log evidence"],
     tester: ["Live Raw Log Tester", "Paste custom HDFS/BGL/OpenStack logs or click a preset to inspect live routing"],
     advisor: ["Advisor & Natural Language Q&A", "Ask questions across logs & inspect safe remediation playbooks"],
-    predictions: ["Predictions & Agent Benchmarks", "BGL 30-min chronological forecaster & specialist model metrics"],
+    predictions: ["Runtime Incident Escalation Forecasts", "Future risk probabilities, lead times & alert statuses per correlated incident"],
   };
 
   const esc = (val) =>
@@ -729,45 +729,11 @@
   }
 
   function renderPredictionsAndBenchmarks() {
-    const predRep = state.reports?.prediction_evaluation_report;
-    const evalData = predRep?.bgl_chronological_forecaster?.evaluation;
-    const tm = evalData?.test_metrics;
-    const bglBox = document.getElementById("bglForecasterBox");
-    if (tm) {
-      bglBox.innerHTML = `
-        <div class="list-rows">
-          <div class="row-item"><span>Test Windows (Quiet Precursors)</span><strong>${evalData.split_counts.test_windows} (${evalData.split_counts.test_future_positives} future bursts)</strong></div>
-          <div class="row-item"><span>Caught Onsets / Lead Time</span><strong>${tm.caught_future_onsets} caught · ${tm.median_lead_time_minutes}m median lead</strong></div>
-          <div class="row-item"><span>PR-AUC / ROC-AUC</span><strong>PR-AUC ${tm.pr_auc.toFixed(4)} · ROC-AUC ${tm.roc_auc.toFixed(4)}</strong></div>
-          <div class="row-item"><span>Precision / Recall / F1</span><strong>P=${tm.precision.toFixed(3)} · R=${tm.recall.toFixed(3)} · F1=${tm.f1.toFixed(3)}</strong></div>
-        </div>
-      `;
-    } else {
-      bglBox.textContent = "Run simulation to populate BGL chronological forecaster evaluation metrics.";
-    }
-
-    const indiv = state.reports?.individual_agents_report?.agents;
-    const benchBox = document.getElementById("agentBenchmarksBox");
-    if (indiv) {
-      const rows = [];
-      for (const [ag, info] of Object.entries(indiv)) {
-        (info.model_comparison || []).forEach((m) => {
-          rows.push(`<tr>
-            <td><strong>${esc(ag.toUpperCase())}</strong></td>
-            <td class="mono">${esc(m.model)}</td>
-            <td>${m.precision.toFixed(3)}</td>
-            <td>${m.recall.toFixed(3)}</td>
-            <td><strong>${m.f1.toFixed(3)}</strong></td>
-            <td>${m.roc_auc.toFixed(3)}</td>
-          </tr>`);
-        });
-      }
-      benchBox.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Agent</th><th>Model</th><th>Prec</th><th>Rec</th><th>F1</th><th>ROC-AUC</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
-    }
-
     const ptbody = document.getElementById("predictionsTableBody");
+    const totalMeta = document.getElementById("predictionsTotalMeta");
+    if (totalMeta) totalMeta.textContent = `${state.predictions.length} predictions`;
     ptbody.innerHTML = state.predictions
-      .slice(0, 40)
+      .slice(0, 200)
       .map(
         (p) => `
       <tr>
