@@ -51,9 +51,9 @@ body {
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-console);
-  font-size: 14.5px;
+  font-size: 15.5px;
   font-variant-numeric: tabular-nums;
-  line-height: 1.48;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -105,13 +105,13 @@ textarea {
 }
 
 .brand-title {
-  font-weight: 700;
-  font-size: 16px;
+  font-weight: 800;
+  font-size: 18px;
   letter-spacing: -0.02em;
 }
 
 .brand-sub {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--text-muted);
 }
 
@@ -121,7 +121,7 @@ textarea {
   border: 1px solid var(--border-subtle);
   border-radius: 11px;
   padding: 9px 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-primary);
   outline: none;
   margin-bottom: 14px;
@@ -148,7 +148,7 @@ textarea {
   padding: 10px 12px;
   border-radius: 12px;
   color: var(--text-secondary);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   text-align: left;
@@ -259,14 +259,14 @@ textarea {
 
 .page-title {
   margin: 0;
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 800;
   letter-spacing: -0.03em;
 }
 
 .page-sub {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--text-muted);
 }
 
@@ -292,7 +292,7 @@ textarea {
 .btn {
   border-radius: 11px;
   padding: 8px 14px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   border: 1px solid var(--border-subtle);
@@ -427,19 +427,19 @@ textarea {
 }
 
 .hero-kicker {
-  font-size: 15.5px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.02em;
   margin-bottom: 2px;
 }
 
 .hero-sublabel {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--text-muted-dark);
 }
 
 .hero-kpi-big {
-  font-size: 38px;
+  font-size: 42px;
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1.05;
@@ -461,12 +461,12 @@ textarea {
 }
 
 .hero-stat-box .lbl {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--text-muted-dark);
 }
 
 .hero-stat-box .val {
-  font-size: 16.5px;
+  font-size: 18px;
   font-weight: 700;
   margin-top: 2px;
 }
@@ -501,14 +501,14 @@ textarea {
 }
 
 .card-title {
-  font-size: 16.5px;
+  font-size: 17.5px;
   font-weight: 700;
   letter-spacing: -0.02em;
   margin: 0;
 }
 
 .card-meta {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--text-muted);
 }
 
@@ -549,12 +549,12 @@ textarea {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 
 th {
   text-align: left;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -579,8 +579,8 @@ tr.clickable-row:hover {
 }
 
 .mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11.5px;
+  font-family: var(--font-console);
+  font-size: 12.5px;
 }
 
 /* Badges */
@@ -590,7 +590,7 @@ tr.clickable-row:hover {
   gap: 4px;
   padding: 3px 9px;
   border-radius: var(--radius-pill);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   text-transform: uppercase;
   border: 1px solid transparent;
@@ -688,7 +688,7 @@ tr.clickable-row:hover {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px 26px;
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 
 .legend-row {
