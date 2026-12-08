@@ -225,8 +225,10 @@ html, body {
 
 /* Main Workspace */
 .main-pane {
-  padding: 22px 28px 36px;
-  max-width: 1480px;
+  padding: 22px 28px 32px;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
 }
 
 .topbar {
@@ -317,7 +319,7 @@ html, body {
 /* Grids & Cards */
 .overview-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.75fr) minmax(300px, 0.95fr);
+  grid-template-columns: minmax(0, 1.95fr) minmax(320px, 0.95fr);
   gap: 18px;
   align-items: start;
 }
@@ -439,6 +441,34 @@ html, body {
 /* Tables */
 .table-wrap {
   overflow-x: auto;
+}
+
+.table-scroll-incidents {
+  max-height: 420px;
+  overflow-y: auto;
+  overflow-x: auto;
+  padding-right: 4px;
+}
+
+.table-scroll-incidents thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-surface);
+  z-index: 2;
+}
+
+.table-scroll-incidents::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.table-scroll-incidents::-webkit-scrollbar-thumb {
+  background: #d8d9cf;
+  border-radius: 999px;
+}
+
+.table-scroll-incidents::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 table {

@@ -204,7 +204,7 @@
   function renderOverviewTablesAndRail() {
     const incList = filteredIncidents();
     const tbody = document.getElementById("overviewIncidentsBody");
-    const topRows = incList.slice(0, 8);
+    const topRows = incList.slice(0, 30);
     if (!topRows.length) {
       tbody.innerHTML = `<tr><td colspan="5" class="card-meta">No matching incidents found.</td></tr>`;
     } else {
