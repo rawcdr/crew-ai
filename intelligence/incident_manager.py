@@ -175,6 +175,17 @@ class IncidentManager:
     def resolve_incident(self, incident_id: str) -> Incident:
         return self.update_status(incident_id, "resolved")
 
+    def hydrate(self, incidents: Sequence[Incident]) -> None:
+        """Restore persisted incidents into memory so incremental updates reuse existing IDs."""
+        max_num = self._counter
+        for inc in incidents:
+            self._incidents[inc.incident_id] = inc
+            if inc.incident_id.startswith("INC-"):
+                suffix = inc.incident_id[4:]
+                if suffix.isdigit():
+                    max_num = max(max_num, int(suffix))
+        self._counter = max_num
+
     def clear(self) -> None:
         self._incidents.clear()
         self._counter = 0
