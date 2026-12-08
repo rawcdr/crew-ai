@@ -313,8 +313,11 @@ def test_fastapi_endpoints_end_to_end(tmp_path: Path) -> None:
         dash = client.get("/")
         assert dash.status_code == 200
         assert "Telemetry &amp; Incident Activity" in dash.text
+        assert "actionModalOverlay" in dash.text
         assert client.get("/static/styles.css").status_code == 200
-        assert client.get("/static/app.js").status_code == 200
+        app_js = client.get("/static/app.js")
+        assert app_js.status_code == 200
+        assert "renderActionChecklist" in app_js.text
         assert client.get("/reports/summary").status_code == 200
 
         # 7. Raw log preset + live multi-domain log scanner

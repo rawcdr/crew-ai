@@ -329,6 +329,39 @@
     </main>
   </div>
 
+  <!-- Remediation Action Why & How Modal -->
+  <div id="actionModalOverlay" class="modal-overlay" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalActionTitle">
+      <div class="modal-head">
+        <div>
+          <div class="card-meta" id="modalMetaLabel">Operator Remediation Step</div>
+          <h3 id="modalActionTitle" class="modal-title">--</h3>
+        </div>
+        <button id="modalCloseBtn" class="btn" aria-label="Close popup">&times;</button>
+      </div>
+      <div id="modalBadges" class="chip-row" style="margin-bottom:12px;"></div>
+      <div class="modal-section">
+        <div class="modal-label">Why this step is recommended</div>
+        <p id="modalWhyBody" class="modal-text"></p>
+      </div>
+      <div class="modal-section">
+        <div class="modal-label">How to perform this safely</div>
+        <ol id="modalHowList" class="modal-steps"></ol>
+      </div>
+      <div id="modalEvidenceWrap" class="modal-section" style="display:none;">
+        <div class="modal-label">Supporting Log Evidence</div>
+        <div id="modalEvidenceBox" class="evidence-box"></div>
+      </div>
+      <div class="modal-foot">
+        <span class="badge badge-low">Auto-Exec: False (Human-Approved)</span>
+        <div style="display:flex; gap:8px;">
+          <button id="modalToggleDoneBtn" class="btn btn-lime">Mark Step Completed</button>
+          <button id="modalDismissBtn" class="btn">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toastBanner" class="toast"></div>
   <script src="/static/app.js"></script>
 </body>

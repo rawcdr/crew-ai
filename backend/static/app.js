@@ -10,7 +10,167 @@
     selectedIncidentId: null,
     searchQuery: "",
     timerId: null,
+    modalContext: null,
   };
+
+  const CHECKLIST_STORAGE_KEY = "logpulse_action_checklist_v1";
+
+  function readChecklistStore() {
+    try {
+      return JSON.parse(localStorage.getItem(CHECKLIST_STORAGE_KEY) || "{}");
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function isActionDone(scopeKey, actionText) {
+    const store = readChecklistStore();
+    return Boolean(store[`${scopeKey}::${actionText}`]);
+  }
+
+  function setActionDone(scopeKey, actionText, done) {
+    const store = readChecklistStore();
+    const key = `${scopeKey}::${actionText}`;
+    if (done) store[key] = true;
+    else delete store[key];
+    try {
+      localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(store));
+    } catch (_) {}
+  }
+
+  function buildHowToSteps(rec, contextInfo = {}) {
+    const txt = (rec.action || "").toLowerCase();
+    const entities = (contextInfo.entities || []).slice(0, 3).join(", ");
+    const entityNote = entities ? ` (focus on affected entities: ${entities})` : "";
+
+    if (txt.includes("namenode") || txt.includes("datanode") || txt.includes("block") || txt.includes("hdfs") || txt.includes("replication")) {
+      return [
+        `Check NameNode health and verify replication status on flagged blocks${entityNote} using read-only inspection (e.g., \`hdfs fsck / -files -blocks -locations\`).`,
+        "Inspect DataNode Xceiver / PacketResponder logs around the incident timestamp for SocketTimeoutException, Connection reset, or disk I/O stalls.",
+        "Confirm under-replicated block queues are draining normally before clearing or re-balancing DataNodes.",
+      ];
+    }
+    if (txt.includes("ras") || txt.includes("bgl") || txt.includes("bluegene") || txt.includes("hardware") || txt.includes("kernel") || txt.includes("ecc")) {
+      return [
+        `Query hardware RAS and kernel ring buffers on the flagged compute node(s)${entityNote} for corrected/uncorrected ECC or PCIe bus faults.`,
+        "Check node thermal, memory dimm error counters, and storage link resets during the flagged 5-minute window.",
+        "Cordon or schedule maintenance diagnostics if fatal error density persists across consecutive windows.",
+      ];
+    }
+    if (txt.includes("nova") || txt.includes("libvirt") || txt.includes("openstack") || txt.includes("spawn") || txt.includes("vm") || txt.includes("cinder") || txt.includes("neutron")) {
+      return [
+        `Inspect \`nova-compute\` and \`libvirtd\` logs on the host running the flagged VM session(s)${entityNote} for block-attach or VIF network timeouts.`,
+        "Measure hypervisor CPU steal, host disk I/O wait, and Cinder volume attach latency to verify resource contention.",
+        "Validate whether failed VM allocations left stale Neutron ports or orphaned Libvirt domains requiring safe cleanup.",
+      ];
+    }
+    return [
+      `Correlate raw log timestamps across affected systems${entityNote} using the Incidents & Evidence Graph timeline.`,
+      "Verify whether the flagged metric or template deviation persists in subsequent polling windows.",
+      "Apply change-controlled remediation only after confirming root-cause evidence with on-call owners.",
+    ];
+  }
+
+  function closeActionModal() {
+    const overlay = document.getElementById("actionModalOverlay");
+    overlay.classList.remove("open");
+    overlay.setAttribute("aria-hidden", "true");
+    state.modalContext = null;
+  }
+
+  function openActionModal(rec, scopeKey, contextInfo = {}) {
+    state.modalContext = { rec, scopeKey, contextInfo };
+    const overlay = document.getElementById("actionModalOverlay");
+    const done = isActionDone(scopeKey, rec.action);
+
+    document.getElementById("modalMetaLabel").textContent = contextInfo.label || "Advisor Remediation Guidance";
+    document.getElementById("modalActionTitle").textContent = rec.action;
+    document.getElementById("modalWhyBody").textContent =
+      rec.rationale || "Recommended based on observed anomaly evidence and incident correlation.";
+
+    const confPct = rec.confidence != null ? `<span class="badge badge-neutral">Confidence: ${(rec.confidence * 100).toFixed(0)}%</span>` : "";
+    const etaBadge = rec.expected_recovery_time ? `<span class="badge badge-neutral">ETA: ${esc(rec.expected_recovery_time)}</span>` : "";
+    document.getElementById("modalBadges").innerHTML = `
+      ${sevBadge(rec.priority === "immediate" ? "critical" : rec.priority)}
+      ${etaBadge}
+      ${confPct}
+      <span class="badge ${done ? "badge-low" : "badge-neutral"}">${done ? "Checked Off" : "Pending Operator Check"}</span>
+    `;
+
+    const steps = buildHowToSteps(rec, contextInfo);
+    document.getElementById("modalHowList").innerHTML = steps.map((s) => `<li>${esc(s)}</li>`).join("");
+
+    const evWrap = document.getElementById("modalEvidenceWrap");
+    const evLines = (contextInfo.evidence || []).slice(0, 4);
+    if (evLines.length) {
+      evWrap.style.display = "block";
+      document.getElementById("modalEvidenceBox").textContent = evLines.join("\n");
+    } else {
+      evWrap.style.display = "none";
+    }
+
+    document.getElementById("modalToggleDoneBtn").textContent = done ? "Mark as Pending" : "Mark Step Completed";
+    overlay.classList.add("open");
+    overlay.setAttribute("aria-hidden", "false");
+  }
+
+  function renderActionChecklist(containerEl, actions, scopeKey, contextInfo = {}) {
+    if (!containerEl) return;
+    if (!actions || !actions.length) {
+      containerEl.innerHTML = `<p class="card-meta">No actionable recommendations listed.</p>`;
+      return;
+    }
+
+    const draw = () => {
+      const doneCount = actions.filter((a) => isActionDone(scopeKey, a.action)).length;
+      const itemsHtml = actions
+        .map((r, idx) => {
+          const done = isActionDone(scopeKey, r.action);
+          return `
+            <div class="checklist-item ${done ? "is-done" : ""}" data-idx="${idx}">
+              <input type="checkbox" class="action-checkbox" data-idx="${idx}" ${done ? "checked" : ""} aria-label="Mark action completed" />
+              <div class="checklist-body">
+                <div class="checklist-top">
+                  <button type="button" class="check-action-btn" data-idx="${idx}">${esc(r.action)}</button>
+                  <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    ${sevBadge(r.priority === "immediate" ? "critical" : r.priority)}
+                    ${r.expected_recovery_time ? `<span class="badge badge-neutral">ETA: ${esc(r.expected_recovery_time)}</span>` : ""}
+                    <button type="button" class="why-how-btn" data-idx="${idx}">Why &amp; How &rarr;</button>
+                  </div>
+                </div>
+                <div class="card-meta" style="margin-top:4px;">${esc(r.rationale)}</div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      containerEl.innerHTML = `
+        <div class="checklist-head">
+          <span style="font-weight:700; font-size:13px;">Operator Action Checklist</span>
+          <span class="badge ${doneCount === actions.length ? "badge-low" : "badge-neutral"}">${doneCount} / ${actions.length} Completed</span>
+        </div>
+        ${itemsHtml}
+      `;
+
+      containerEl.querySelectorAll(".action-checkbox").forEach((chk) => {
+        chk.addEventListener("change", (e) => {
+          const rec = actions[Number(e.target.dataset.idx)];
+          setActionDone(scopeKey, rec.action, e.target.checked);
+          draw();
+        });
+      });
+
+      containerEl.querySelectorAll(".check-action-btn, .why-how-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const rec = actions[Number(btn.dataset.idx)];
+          openActionModal(rec, scopeKey, { ...contextInfo, redrawFn: draw });
+        });
+      });
+    };
+
+    draw();
+  }
 
   const TAB_TITLES = {
     overview: ["Platform Overview", "Unified HDFS, BGL & OpenStack anomaly correlation, escalation risk & AI advisor"],
@@ -503,28 +663,16 @@
       box.innerHTML = `<p class="card-meta">No Advisor analysis stored yet for this incident. Click <strong>Generate / Refresh Advisor</strong> to analyze it.</p>`;
       return;
     }
-    const recs = (adv.recommendations || [])
-      .map(
-        (r) => `
-      <div class="rec-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-          <strong>${esc(r.action)}</strong>
-          <div style="display:flex; gap:6px; align-items:center;">
-            ${sevBadge(r.priority === "immediate" ? "critical" : r.priority)}
-            ${r.expected_recovery_time ? `<span class="badge badge-neutral">ETA: ${esc(r.expected_recovery_time)}</span>` : ""}
-            <span class="badge badge-low">Auto-Exec: False</span>
-          </div>
-        </div>
-        <div class="card-meta" style="margin-top:6px;">${esc(r.rationale)}</div>
-      </div>`
-      )
-      .join("");
+
+    const incObj = state.incidents.find((i) => i.incident_id === adv.incident_id);
+    const checklistId = `${targetId}_checklist`;
 
     box.innerHTML = `
       <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
         <div>
           <span class="badge badge-neutral">${esc(adv.provider)} · ${esc(adv.model_used)}</span>
           ${adv.used_fallback ? `<span class="badge badge-medium">Deterministic Fallback</span>` : `<span class="badge badge-low">Live LLM Grounded</span>`}
+          <span class="badge badge-low">Auto-Exec: False</span>
         </div>
         <span class="card-meta mono">${esc(adv.generated_at)}</span>
       </div>
@@ -532,9 +680,19 @@
       <p style="margin:0 0 10px; color:var(--text-secondary);"><strong>What happened:</strong> ${esc(adv.what_happened)}</p>
       <p style="margin:0 0 10px; color:var(--text-secondary);"><strong>Why &amp; Future Risk:</strong> ${esc(adv.why_it_happened)} — ${esc(adv.future_risk)}</p>
       ${adv.evidence?.length ? `<div class="evidence-box" style="margin-bottom:12px;">${adv.evidence.slice(0, 6).map(esc).join("\n")}</div>` : ""}
-      <div style="font-weight:700; font-size:13px; margin-bottom:8px;">Operator Remediation Playbook</div>
-      ${recs}
+      <div id="${esc(checklistId)}"></div>
     `;
+
+    renderActionChecklist(
+      document.getElementById(checklistId),
+      adv.recommendations || [],
+      `inc:${adv.incident_id}`,
+      {
+        label: `Incident ${adv.incident_id} · ${(adv.affected_systems || []).join(" + ")}`,
+        entities: incObj?.entity_ids || [],
+        evidence: adv.evidence || [],
+      }
+    );
   }
 
   async function loadSelectedIncidentAdvisor() {
@@ -778,33 +936,31 @@
           method: "POST",
           body: JSON.stringify({ question: qText, max_incidents: 6 }),
         });
-        const recs = (res.recommended_actions || [])
-          .map(
-            (r) => `
-          <div class="rec-card">
-            <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-              <strong>${esc(r.action)}</strong>
-              <div>${sevBadge(r.priority === "immediate" ? "critical" : r.priority)} ${r.expected_recovery_time ? `<span class="badge badge-neutral">ETA: ${esc(r.expected_recovery_time)}</span>` : ""} <span class="badge badge-low">Auto-Exec: False</span></div>
-            </div>
-            <div class="card-meta" style="margin-top:5px;">${esc(r.rationale)}</div>
-          </div>`
-          )
-          .join("");
-
         box.innerHTML = `
           <div class="rec-card" style="background:#ffffff;">
             <div style="display:flex; justify-content:space-between; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
               <div>
                 <span class="badge badge-neutral">${esc(res.provider)} · ${esc(res.model_used)}</span>
                 ${res.used_fallback ? `<span class="badge badge-medium">Deterministic Fallback</span>` : `<span class="badge badge-low">Live LLM Answer</span>`}
+                <span class="badge badge-low">Auto-Exec: False</span>
               </div>
               <span class="card-meta mono">Refs: ${esc((res.referenced_incidents || []).join(", ") || "none")}</span>
             </div>
             <p style="margin:0 0 10px; font-size:14px; font-weight:500;">${esc(res.answer)}</p>
             ${res.supporting_evidence?.length ? `<div class="evidence-box" style="margin-bottom:10px;">${res.supporting_evidence.map(esc).join("\n")}</div>` : ""}
-            ${recs}
+            <div id="nlQueryChecklist"></div>
           </div>
         `;
+        renderActionChecklist(
+          document.getElementById("nlQueryChecklist"),
+          res.recommended_actions || [],
+          `qa:${(res.referenced_incidents || ["global"]).join(",")}`,
+          {
+            label: `NL Advisor Answer · Refs: ${(res.referenced_incidents || []).join(", ") || "All Logs"}`,
+            entities: [],
+            evidence: res.supporting_evidence || [],
+          }
+        );
       } catch (err) {
         box.innerHTML = `<p class="card-meta" style="color:#c62828;">Error: ${esc(err.message)}</p>`;
       }
@@ -825,6 +981,23 @@
         document.getElementById("nlQueryInput").value = btn.textContent;
         runAsk(btn.textContent);
       });
+    });
+
+    document.getElementById("modalCloseBtn").addEventListener("click", closeActionModal);
+    document.getElementById("modalDismissBtn").addEventListener("click", closeActionModal);
+    document.getElementById("actionModalOverlay").addEventListener("click", (e) => {
+      if (e.target.id === "actionModalOverlay") closeActionModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeActionModal();
+    });
+    document.getElementById("modalToggleDoneBtn").addEventListener("click", () => {
+      if (!state.modalContext) return;
+      const { rec, scopeKey, contextInfo } = state.modalContext;
+      const nextDone = !isActionDone(scopeKey, rec.action);
+      setActionDone(scopeKey, rec.action, nextDone);
+      if (typeof contextInfo.redrawFn === "function") contextInfo.redrawFn();
+      openActionModal(rec, scopeKey, contextInfo);
     });
   }
 
