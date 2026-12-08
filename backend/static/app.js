@@ -276,7 +276,7 @@
     if (sample.length === 0) {
       svg.innerHTML = `<text x="320" y="88" fill="#a6ad9f" text-anchor="middle" font-size="13">No incidents persisted yet — click "+ Run Demo Cascade" or test raw logs.</text>`;
     } else {
-      const W = 640, H = 112, padX = 24, padY = 16;
+      const W = 640, H = 140, padX = 28, padY = 18;
       const plotW = W - padX * 2, plotH = H - padY * 2;
       const pts = sample.map((inc, idx) => {
         const x = padX + (sample.length === 1 ? plotW / 2 : (idx / (sample.length - 1)) * plotW);
@@ -296,27 +296,30 @@
       const bars = pts
         .map((p) => {
           const col = p.inc.is_synthetic ? "#b9f358" : "#748367";
-          return `<rect x="${(p.x - 3).toFixed(1)}" y="${p.y.toFixed(1)}" width="6" height="${(H - padY - p.y).toFixed(1)}" rx="3" fill="${col}" opacity="0.28"/>`;
+          return `<rect x="${(p.x - 3.5).toFixed(1)}" y="${p.y.toFixed(1)}" width="7" height="${(H - padY - p.y).toFixed(1)}" rx="3.5" fill="${col}" opacity="0.28"/>`;
         })
         .join("");
 
       const last = pts[pts.length - 1];
-      const pillX = Math.min(W - 190, Math.max(20, last.x - 140));
-      const pillY = Math.max(8, last.y - 26);
+      const pillX = Math.min(W - 196, Math.max(20, last.x - 144));
+      const pillY = Math.max(6, last.y - 28);
       svg.innerHTML = `
         <defs>
           <linearGradient id="limeGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#b9f358" stop-opacity="0.32"/>
+            <stop offset="0%" stop-color="#b9f358" stop-opacity="0.34"/>
             <stop offset="100%" stop-color="#b9f358" stop-opacity="0.0"/>
           </linearGradient>
+          <filter id="limeGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#b9f358" flood-opacity="0.45"/>
+          </filter>
         </defs>
         ${gridLines}
         ${bars}
         <path d="${areaPath}" fill="url(#limeGrad)"/>
-        <path d="${linePath}" fill="none" stroke="#b9f358" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-        ${pts.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#b9f358"/>`).join("")}
-        <rect x="${pillX.toFixed(1)}" y="${pillY.toFixed(1)}" width="166" height="22" rx="11" fill="#b9f358"/>
-        <text x="${(pillX + 83).toFixed(1)}" y="${(pillY + 15).toFixed(1)}" text-anchor="middle" fill="#161b12" font-size="11" font-weight="700">
+        <path d="${linePath}" fill="none" stroke="#b9f358" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#limeGlow)"/>
+        ${pts.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#b9f358"/>`).join("")}
+        <rect x="${pillX.toFixed(1)}" y="${pillY.toFixed(1)}" width="174" height="23" rx="11.5" fill="#b9f358"/>
+        <text x="${(pillX + 87).toFixed(1)}" y="${(pillY + 15.5).toFixed(1)}" text-anchor="middle" fill="#161b12" font-size="11.5" font-weight="800">
           ${esc(last.inc.incident_id)} · Risk ${(last.inc.risk_score * 100).toFixed(0)}%
         </text>
       `;
@@ -332,16 +335,16 @@
       { key: "medium", label: "Medium", color: "#b9f358", count: sevMap.medium },
       { key: "low", label: "Low", color: "#22c55e", count: sevMap.low },
     ];
-    const R = 64, CX = 90, CY = 90, C = 2 * Math.PI * R;
+    const R = 78, CX = 110, CY = 110, C = 2 * Math.PI * R;
     let offset = 0;
     const circles =
       total === 0
-        ? `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="#ecece4" stroke-width="18"/>`
+        ? `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="#ecece4" stroke-width="22"/>`
         : segs
             .filter((s) => s.count > 0)
             .map((s) => {
               const len = (s.count / total) * C;
-              const str = `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${s.color}" stroke-width="18" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${CX} ${CY})"/>`;
+              const str = `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${s.color}" stroke-width="22" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${CX} ${CY})"/>`;
               offset += len;
               return str;
             })
@@ -349,8 +352,8 @@
 
     donutSvg.innerHTML = `
       ${circles}
-      <text x="${CX}" y="${CY - 2}" text-anchor="middle" font-size="24" font-weight="700" fill="#161b12">${total}</text>
-      <text x="${CX}" y="${CY + 16}" text-anchor="middle" font-size="11" fill="#84897e">Incidents</text>
+      <text x="${CX}" y="${CY - 2}" text-anchor="middle" font-size="30" font-weight="800" fill="#161b12">${total}</text>
+      <text x="${CX}" y="${CY + 19}" text-anchor="middle" font-size="12.5" font-weight="600" fill="#84897e">Incidents</text>
     `;
 
     document.getElementById("severityLegend").innerHTML = segs

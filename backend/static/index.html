@@ -1,11 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LOGPULSE — Multi-Agent Log Intelligence Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
+
 <body>
   <div class="app-shell">
     <!-- Left Navigation Rail -->
@@ -57,7 +62,8 @@
       <header class="topbar">
         <div>
           <h1 class="page-title" id="pageTitle">Platform Overview</h1>
-          <p class="page-sub" id="pageSub">Unified HDFS, BGL &amp; OpenStack anomaly correlation, escalation risk &amp; AI advisor</p>
+          <p class="page-sub" id="pageSub">Unified HDFS, BGL &amp; OpenStack anomaly correlation, escalation risk &amp;
+            AI advisor</p>
         </div>
         <div class="topbar-controls">
           <select id="autoRefreshSelect" class="select-input" style="width:auto; padding:6px 10px; font-size:12px;">
@@ -98,14 +104,16 @@
               </div>
 
               <div class="hero-chart-box">
-                <svg id="heroTrendSvg" viewBox="0 0 640 112" width="100%" height="112" aria-label="Incident risk trend"></svg>
+                <svg id="heroTrendSvg" viewBox="0 0 640 140" width="100%" height="140"
+                  aria-label="Incident risk trend"></svg>
               </div>
 
               <div class="hero-footer">
                 <div>
                   <span style="font-size:12px; color:#a6ad9f;">Specialist Agents:</span>
                   <strong id="heroActiveAgents" style="margin:0 8px 0 4px;">3</strong>
-                  <span class="lime-text" id="heroHeartbeat" style="font-size:12.5px; font-weight:600;">Heartbeat healthy</span>
+                  <span class="lime-text" id="heroHeartbeat" style="font-size:12.5px; font-weight:600;">Heartbeat
+                    healthy</span>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
                   <button class="btn btn-lime" id="heroBtnTestLogs">+ Test Raw Logs</button>
@@ -119,9 +127,11 @@
               <div class="card-head" style="margin-bottom:8px;">
                 <div>
                   <h2 class="card-title">Recent Incidents &amp; Evidence Findings</h2>
-                  <span class="card-meta">Click any row to open root-cause evidence graph &amp; Advisor remediation</span>
+                  <span class="card-meta">Click any row to open root-cause evidence graph &amp; Advisor
+                    remediation</span>
                 </div>
-                <button class="btn" id="btnJumpAllIncidents" style="font-size:12px; padding:6px 10px;">View all &rarr;</button>
+                <button class="btn" id="btnJumpAllIncidents" style="font-size:12px; padding:6px 10px;">View all
+                  &rarr;</button>
               </div>
               <div class="table-wrap table-scroll-incidents">
                 <table>
@@ -135,7 +145,9 @@
                     </tr>
                   </thead>
                   <tbody id="overviewIncidentsBody">
-                    <tr><td colspan="5" class="card-meta">Loading incidents...</td></tr>
+                    <tr>
+                      <td colspan="5" class="card-meta">Loading incidents...</td>
+                    </tr>
                   </tbody>
                 </table>
               </div>
@@ -150,7 +162,7 @@
                 <span class="card-meta" id="donutTotalLabel">Total: --</span>
               </div>
               <div class="donut-wrap">
-                <svg id="severityDonutSvg" viewBox="0 0 180 180" width="164" height="164" style="flex-shrink:0;"></svg>
+                <svg id="severityDonutSvg" viewBox="0 0 220 220" width="205" height="205" style="flex-shrink:0;"></svg>
                 <div class="legend-grid" id="severityLegend"></div>
               </div>
             </div>
@@ -221,7 +233,8 @@
               </div>
             </div>
             <div class="chip-row" id="logPresetChips"></div>
-            <textarea id="rawLogsTextarea" class="log-input" rows="11" placeholder="Paste raw log lines here..."></textarea>
+            <textarea id="rawLogsTextarea" class="log-input" rows="11"
+              placeholder="Paste raw log lines here..."></textarea>
             <div style="display:flex; gap:10px; align-items:center; margin-top:12px; flex-wrap:wrap;">
               <select id="sourceHintSelect" class="select-input" style="width:auto;">
                 <option value="">Domain Routing: Auto-Detect</option>
@@ -242,7 +255,9 @@
               <span class="card-meta" id="testerStatusMeta">Ready</span>
             </div>
             <div id="testerResultContainer">
-              <p class="card-meta">Choose a preset or paste logs on the left and click <strong>Analyze Logs Now</strong> to see routing, anomaly scores, correlated incidents, escalation forecast, and safe remediation steps.</p>
+              <p class="card-meta">Choose a preset or paste logs on the left and click <strong>Analyze Logs Now</strong>
+                to see routing, anomaly scores, correlated incidents, escalation forecast, and safe remediation steps.
+              </p>
             </div>
           </div>
         </div>
@@ -254,7 +269,8 @@
           <div class="card-head">
             <div>
               <h2 class="card-title">Ask LOGPULSE (Natural Language Log &amp; Incident Q&amp;A)</h2>
-              <span class="card-meta">Grounded directly in persisted incidents, raw log evidence &amp; predictions</span>
+              <span class="card-meta">Grounded directly in persisted incidents, raw log evidence &amp;
+                predictions</span>
             </div>
           </div>
           <div class="chip-row">
@@ -264,7 +280,8 @@
             <button class="preset-chip qa-sample">What is the predicted escalation risk and next safe action?</button>
           </div>
           <div style="display:flex; gap:10px;">
-            <input id="nlQueryInput" class="text-input" type="text" placeholder="Ask a question: e.g. 'Why is compute-node-042 failing and what should I do first?'" />
+            <input id="nlQueryInput" class="text-input" type="text"
+              placeholder="Ask a question: e.g. 'Why is compute-node-042 failing and what should I do first?'" />
             <button class="btn btn-lime" id="btnAskAdvisor" style="white-space:nowrap;">Ask Advisor</button>
           </div>
           <div id="nlQueryAnswerBox" style="margin-top:16px;"></div>
@@ -274,7 +291,8 @@
           <div class="card-head">
             <div>
               <h2 class="card-title">Stored Incident Advisor Reports &amp; Actionable Playbooks</h2>
-              <span class="card-meta">All recommendations enforce automated_execution = false (human-approved only)</span>
+              <span class="card-meta">All recommendations enforce automated_execution = false (human-approved
+                only)</span>
             </div>
             <select id="advisorIncidentSelect" class="select-input" style="min-width:300px; width:auto;"></select>
           </div>
@@ -288,7 +306,8 @@
           <div class="card-head" style="margin-bottom:8px;">
             <div>
               <h2 class="card-title">Runtime Incident Escalation Forecasts</h2>
-              <span class="card-meta">Explicitly distinguishes trained forecasts from heuristic escalation estimates</span>
+              <span class="card-meta">Explicitly distinguishes trained forecasts from heuristic escalation
+                estimates</span>
             </div>
             <span class="card-meta" id="predictionsTotalMeta">-- predictions</span>
           </div>
@@ -349,4 +368,5 @@
   <div id="toastBanner" class="toast"></div>
   <script src="/static/app.js"></script>
 </body>
+
 </html>
