@@ -1,0 +1,47 @@
+platform:
+  name: LOGPULSE
+  version: "2.0.0"
+
+agents:
+  hdfs:
+    config_path: agents/hdfs/config.yaml
+    default_model: both
+  bgl:
+    config_path: agents/bgl/config.yaml
+    default_model: all
+  openstack:
+    config_path: agents/openstack/config.yaml
+    default_model: all
+
+correlation:
+  window_minutes: 15
+  min_score_for_correlation: 0.40
+  require_related_entity_or_domain_for_cross_source: true
+  max_events_per_incident: 250
+
+risk_scoring:
+  weights:
+    anomaly_score: 0.30
+    severity: 0.20
+    source_diversity: 0.15
+    frequency: 0.12
+    temporal_density: 0.10
+    evidence_strength: 0.13
+
+prediction:
+  horizon_minutes: 30
+  escalation_threshold: 0.60
+  enable_heuristic_fallback: true
+
+advisor:
+  timeout_seconds: 20.0
+  max_tokens: 1200
+  temperature: 0.1
+  max_evidence_lines_in_prompt: 12
+
+storage:
+  database_url: sqlite:///outputs/logpulse.db
+
+outputs:
+  platform_dir: outputs/logpulse
+  reports_dir: outputs/logpulse/reports
