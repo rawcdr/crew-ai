@@ -665,7 +665,6 @@
       state.presets = presetsRes.presets || {};
       state.reports = reportsRes || {};
 
-      document.getElementById("lastUpdated").textContent = `Updated ${new Date().toISOString().slice(11, 19)}Z`;
       document.getElementById("sidebarAdvisorMeta").textContent =
         `${health.advisor_provider || "groq"} · ${health.advisor_configured ? "LLM ready" : "fallback mode"}`;
 
@@ -718,25 +717,6 @@
 
     document.getElementById("btnRunIncidentAdvisor").addEventListener("click", () => {
       triggerIncidentAdvisor(document.getElementById("incidentSelector").value);
-    });
-
-    document.getElementById("btnRunSynthetic").addEventListener("click", async (e) => {
-      const btn = e.currentTarget;
-      btn.disabled = true;
-      showToast("Running multi-agent synthetic cascade demo...");
-      try {
-        const res = await apiJson("/simulation/run", {
-          method: "POST",
-          body: JSON.stringify({ mode: "synthetic", run_advisor: true }),
-        });
-        if (res.incidents_touched?.length) state.selectedIncidentId = res.incidents_touched[0];
-        await loadAllData();
-        showToast(`Demo complete: ${res.events_ingested} events -> ${res.incidents_touched.length} incident`);
-      } catch (err) {
-        showToast(`Simulation error: ${err.message}`);
-      } finally {
-        btn.disabled = false;
-      }
     });
 
     document.getElementById("btnAnalyzeRawLogs").addEventListener("click", async (e) => {
