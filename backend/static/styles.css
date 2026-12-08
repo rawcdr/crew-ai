@@ -56,8 +56,9 @@ html, body {
 
 .app-shell {
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
-  min-height: 100vh;
+  grid-template-columns: 244px minmax(0, 1fr);
+  height: 100vh;
+  overflow: hidden;
 }
 
 /* Sidebar */
@@ -225,10 +226,14 @@ html, body {
 
 /* Main Workspace */
 .main-pane {
-  padding: 22px 28px 32px;
+  padding: 14px 22px 16px;
   width: 100%;
   max-width: none;
   min-width: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .topbar {
@@ -237,7 +242,8 @@ html, body {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
 }
 
 .page-title {
@@ -319,22 +325,58 @@ html, body {
 /* Grids & Cards */
 .overview-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.95fr) minmax(320px, 0.95fr);
-  gap: 18px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1.95fr) minmax(330px, 0.95fr);
+  gap: 14px;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
 }
 
 .stack-col {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
+  min-height: 0;
+  height: 100%;
+}
+
+.right-rail {
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.right-rail .card {
+  padding: 12px 14px;
+  flex-shrink: 0;
+}
+
+.right-rail .card-head {
+  margin-bottom: 8px;
+}
+
+.right-rail .list-rows {
+  gap: 6px;
+}
+
+.right-rail .row-item {
+  padding: 5px 8px;
+}
+
+.recent-incidents-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
 }
 
 .card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
-  padding: 20px;
+  padding: 18px;
   box-shadow: var(--shadow-card);
 }
 
@@ -342,34 +384,36 @@ html, body {
   background: linear-gradient(145deg, var(--bg-hero-start), var(--bg-hero-end));
   color: var(--text-on-dark);
   border: 1px solid #283121;
-  border-radius: 20px;
-  padding: 22px;
+  border-radius: 18px;
+  padding: 15px 18px;
   box-shadow: 0 12px 30px rgba(22, 27, 18, 0.14);
+  flex-shrink: 0;
 }
 
 .hero-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .hero-kicker {
-  font-size: 16px;
+  font-size: 14.5px;
   font-weight: 600;
-  margin-bottom: 6px;
+  margin-bottom: 2px;
 }
 
 .hero-sublabel {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-muted-dark);
 }
 
 .hero-kpi-big {
-  font-size: 40px;
+  font-size: 32px;
   font-weight: 700;
   letter-spacing: -0.03em;
+  line-height: 1.1;
   margin-top: 2px;
 }
 
@@ -382,28 +426,28 @@ html, body {
 .hero-stat-box {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-dark);
-  border-radius: 12px;
-  padding: 8px 13px;
-  min-width: 112px;
+  border-radius: 11px;
+  padding: 6px 12px;
+  min-width: 104px;
 }
 
 .hero-stat-box .lbl {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-muted-dark);
 }
 
 .hero-stat-box .val {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .hero-chart-box {
-  margin: 16px 0;
+  margin: 10px 0;
   background: var(--bg-hero-inner);
   border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 14px;
-  padding: 14px;
+  border-radius: 12px;
+  padding: 8px 10px;
 }
 
 .hero-footer {
@@ -444,7 +488,8 @@ html, body {
 }
 
 .table-scroll-incidents {
-  max-height: 420px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: auto;
   padding-right: 4px;
@@ -595,19 +640,20 @@ tr.clickable-row:hover {
   flex-shrink: 0;
 }
 
-/* Donut container */
+/* Donut container - compact horizontal layout in right rail */
 .donut-wrap {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 
 .legend-grid {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 14px;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   font-size: 12px;
 }
 
@@ -615,6 +661,7 @@ tr.clickable-row:hover {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
 }
 
 .dot {
@@ -631,7 +678,15 @@ tr.clickable-row:hover {
 }
 
 .view-section.active {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+#tab-overview.view-section.active {
+  overflow: hidden;
 }
 
 /* Detail / Tester / Chat grids */
@@ -750,6 +805,12 @@ textarea.log-input:focus, input.text-input:focus {
 @media (max-width: 1080px) {
   .app-shell {
     grid-template-columns: 1fr;
+    height: auto;
+    overflow: visible;
+  }
+  .main-pane {
+    height: auto;
+    overflow: visible;
   }
   .sidebar {
     position: static;
@@ -759,5 +820,9 @@ textarea.log-input:focus, input.text-input:focus {
   }
   .overview-grid, .two-col {
     grid-template-columns: 1fr;
+    height: auto;
+  }
+  .table-scroll-incidents {
+    max-height: 360px;
   }
 }
