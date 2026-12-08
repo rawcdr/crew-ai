@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional, Union
 
 from advisor import AdvisorAgent, BaseLLMProvider, LLMCompletionResult, LLMProviderError
 from backend.state import LogPulseRuntime
+from evaluation.export_incident_showcase import export_incident_showcase
 from evaluation.platform_eval import generate_platform_reports
 from schemas.incidents import Incident
 
@@ -111,6 +112,10 @@ def run_end_to_end_simulation(
         else Path(runtime.config["outputs"]["resolved_platform_dir"])
     )
     out_platform_dir.mkdir(parents=True, exist_ok=True)
+    showcase_path = export_incident_showcase(
+        database_url=runtime.storage.database_url,
+        output_path=out_platform_dir / "incident_advice_showcase.json",
+    )
     summary_path = out_platform_dir / "simulation_summary.json"
     summary = {
         "mode": mode,
@@ -118,6 +123,7 @@ def run_end_to_end_simulation(
         "simulation_result": sim_res.model_dump(mode="json"),
         "advisories_generated": len(advisor_results),
         "advisor_incidents": [a["incident_id"] for a in advisor_results],
+        "showcase_path": str(showcase_path),
         "report_paths": {k: str(v) for k, v in report_paths.items()},
         "database_url": runtime.storage.database_url,
     }
