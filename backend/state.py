@@ -51,6 +51,7 @@ class LogPulseRuntime:
         self.orchestrator: LogPulseOrchestrator = (
             orchestrator if orchestrator is not None else LogPulseOrchestrator(config_path=config_path)
         )
+        self.last_agent_timings: Dict[str, float] = {}
 
         corr_cfg = self.config.get("correlation", {})
         risk_cfg = self.config.get("risk_scoring", {})
@@ -262,7 +263,8 @@ class LogPulseRuntime:
             batch_status = batch.batch_status
             agents_succeeded = list(batch.agents_succeeded)
             agents_failed = list(batch.agents_failed)
-            for res in batch.results.values():
+            for agent_key, res in batch.results.items():
+                self.last_agent_timings[agent_key] = float(res.execution_time_sec)
                 all_events.extend(res.normalized_events)
             notes.append(
                 "Real dataset replay events span non-overlapping years (BGL 2005-2006, HDFS 2008, "
