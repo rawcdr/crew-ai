@@ -12,20 +12,30 @@ project-root/
 │   └── OpenStack/{raw,processed}/
 ├── agents/
 │   ├── base_agent.py
-│   ├── hdfs/          # HDFS Log Anomaly Detection Agent (implemented)
-│   ├── bgl/           # BGL Log Anomaly Detection Agent (implemented)
-│   └── openstack/     # OpenStack Log Anomaly Detection Agent (implemented)
-├── schemas/
-│   ├── agent_output.py
-│   └── event.py
+│   ├── hdfs/          # HDFS Log Anomaly Detection Agent (Phase 1)
+│   ├── bgl/           # BGL Log Anomaly Detection Agent (Phase 1)
+│   └── openstack/     # OpenStack Log Anomaly Detection Agent (Phase 1)
+├── schemas/           # Original Phase 1 + Normalized Phase 2/3 Pydantic contracts
+├── event_bus/         # InMemoryEventBus & AgentEventPublisher
+├── core/              # AgentRegistry, LogPulseOrchestrator, config loader
+├── intelligence/      # Correlation, risk scoring, root-cause & prediction engine
+├── advisor/           # Evidence-grounded LLM Advisor Agent & deterministic fallback
+├── storage/           # SQLAlchemy ORM + SQLite/PostgreSQL repository
+├── backend/           # FastAPI application and REST routes
+├── simulation/        # End-to-end replay runner & synthetic cascade fixtures
+├── evaluation/        # Platform evaluation report generator
+├── configs/           # logpulse.yaml unified platform config
+├── docs/              # Architecture and API reference
 ├── outputs/
 │   ├── hdfs/
 │   ├── bgl/
-│   └── openstack/
+│   ├── openstack/
+│   └── logpulse/      # Platform reports, simulation summary & SQLite DB
 ├── tests/
 │   ├── hdfs/
 │   ├── bgl/
-│   └── openstack/
+│   ├── openstack/
+│   └── test_*.py      # Phase 2 & Phase 3 integration tests
 └── requirements.txt
 ```
 
@@ -140,3 +150,45 @@ pytest tests/openstack -v
 ```
 
 See [agents/openstack/README.md](agents/openstack/README.md) for details.
+
+---
+
+## LOGPULSE Phase 2 + Phase 3 — Unified Platform
+
+### Configuration & Environment
+Copy `.env.example` to `.env` to configure your LLM provider (`groq`, `openai`, `openrouter`, or `ollama`) without hardcoding keys:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Platform settings live in [configs/logpulse.yaml](configs/logpulse.yaml).
+
+### Run End-to-End Multi-Agent Simulation
+Executes the trained HDFS, BGL, and OpenStack agents (no retraining), publishes `NormalizedEvent` records to `InMemoryEventBus`, performs correlation/risk/root-cause/prediction analysis, queries the Advisor Agent (with automatic deterministic fallback), persists everything to `outputs/logpulse.db`, and writes 6 platform evaluation reports to `outputs/logpulse/reports/`:
+
+```powershell
+# Full run: real dataset replay + controlled synthetic cross-system cascade
+.\.venv\Scripts\python.exe -m simulation.runner --mode both
+
+# Fast synthetic-only verification without external LLM calls
+.\.venv\Scripts\python.exe -m simulation.runner --mode synthetic --skip-llm
+```
+
+### Start the FastAPI Backend
+
+```powershell
+.\.venv\Scripts\uvicorn.exe backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Explore endpoints interactively at `http://127.0.0.1:8000/docs`, or read [docs/api.md](docs/api.md) and [docs/architecture.md](docs/architecture.md).
+
+### Run Platform & Agent Tests
+
+```powershell
+# Phase 2 & Phase 3 integration tests
+.\.venv\Scripts\python.exe -m pytest tests/test_schemas_and_bus.py tests/test_orchestrator.py tests/test_intelligence_and_prediction.py tests/test_advisor.py tests/test_storage_and_api.py tests/test_end_to_end_simulation.py -v
+
+# Phase 1 regression suites
+.\.venv\Scripts\python.exe -m pytest tests/hdfs/test_hdfs_pipeline.py tests/bgl tests/openstack/test_openstack_pipeline.py -v
+```
