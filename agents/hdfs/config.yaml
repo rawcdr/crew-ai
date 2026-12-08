@@ -1,0 +1,84 @@
+agent:
+  id: hdfs_agent
+  dataset: HDFS
+
+paths:
+  archive_path: zipped_datasets/HDFS_v1.zip
+  raw_dir: datasets/HDFS/raw
+  processed_dir: datasets/HDFS/processed
+  raw_log_file: datasets/HDFS/raw/HDFS.log
+  templates_file: datasets/HDFS/raw/preprocessed/HDFS.log_templates.csv
+  labels_file: datasets/HDFS/raw/preprocessed/anomaly_label.csv
+  event_traces_file: datasets/HDFS/raw/preprocessed/Event_traces.csv
+  occurrence_matrix_file: datasets/HDFS/raw/preprocessed/Event_occurrence_matrix.csv
+  outputs_dir: outputs/hdfs
+  reports_dir: outputs/hdfs/reports
+  models_dir: outputs/hdfs/models
+  predictions_dir: outputs/hdfs/predictions
+  explanations_dir: outputs/hdfs/explanations
+  plots_dir: outputs/hdfs/plots
+  logs_dir: outputs/hdfs/logs
+
+reproducibility:
+  seed: 42
+
+device:
+  preference: auto  # "auto", "cuda", or "cpu"
+
+preprocessing:
+  chunk_size: 200000
+  use_raw_log_parsing: true
+  cross_check_traces: true
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+  split_strategy: chronological  # "chronological" (falls back to "stratified" if timestamps unavailable)
+  max_blocks: null  # Optional integer cap for rapid dev/integration runs
+
+features:
+  max_seq_len: 128
+  min_seq_len: 1
+  truncation: tail  # "head" or "tail"
+  scale_counts: true
+  tfidf_weight: false
+
+models:
+  selected: both  # "pca", "lstm", or "both"
+  pca:
+    variance_target: 0.95
+    n_components: null  # Set integer to override variance_target
+    whiten: false
+    threshold_method: f1_optimal  # "f1_optimal" (uses val labels) or "quantile" (normal val quantile)
+    threshold_quantile: 0.99
+    threshold: null  # Optional explicit threshold override on normalized [0, 1] score
+  lstm:
+    embedding_dim: 64
+    hidden_dim: 128
+    num_layers: 2
+    dropout: 0.2
+    learning_rate: 0.001
+    weight_decay: 0.0001
+    batch_size: 256
+    epochs: 15
+    early_stopping_patience: 4
+    sequence_length: 128
+    window_size: 20  # Sliding sub-window context for next-event modeling when seq > window
+    top_k_candidates: 9
+    aggregation: mean  # "max", "mean", or "p95" across event steps in a block
+    threshold_method: f1_optimal  # "f1_optimal" or "quantile"
+    threshold_quantile: 0.99
+    threshold: null  # Optional explicit threshold override on normalized [0, 1] score
+    num_workers: 0
+
+evaluation:
+  pos_label: 1
+  beta: 1.0
+
+explanation:
+  max_anomalies_to_explain: 200
+  top_k_contributing_events: 5
+  max_evidence_lines: 5
+
+logging:
+  level: INFO
+  log_to_file: true

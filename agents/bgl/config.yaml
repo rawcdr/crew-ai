@@ -1,0 +1,87 @@
+agent:
+  id: bgl_agent
+  dataset: BGL
+
+paths:
+  archive_path: zipped_datasets/BGL.zip
+  raw_dir: datasets/BGL/raw
+  processed_dir: datasets/BGL/processed
+  raw_log_file: datasets/BGL/raw/BGL.log
+  outputs_dir: outputs/bgl
+  reports_dir: outputs/bgl/reports
+  models_dir: outputs/bgl/models
+  predictions_dir: outputs/bgl/predictions
+  explanations_dir: outputs/bgl/explanations
+  plots_dir: outputs/bgl/plots
+  logs_dir: outputs/bgl/logs
+
+reproducibility:
+  seed: 42
+
+device:
+  preference: auto  # "auto", "cuda", or "cpu"
+
+preprocessing:
+  chunk_size: 200000
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+  split_strategy: chronological  # "chronological" (falls back to "stratified" if a split lacks positives)
+  max_lines: null  # Optional integer cap for rapid dev/integration runs
+
+drain3:
+  sim_th: 0.5
+  depth: 4
+  max_children: 100
+
+features:
+  windows: ["1m", "5m", "10m"]
+  primary_window: "5m"
+  scale_counts: true
+  tfidf_max_features: 64
+  tfidf_min_df: 5
+  svd_components: 8
+
+models:
+  selected: both  # "isolation_forest", "logistic_regression", "random_forest", "gradient_boosting", "both" (unsupervised + best supervised), or "all"
+  primary_supervised: gradient_boosting
+  threshold_method: f1_optimal  # "f1_optimal" or "quantile"
+  threshold_quantile: 0.99
+  isolation_forest:
+    n_estimators: 200
+    max_samples: 2048
+    contamination: auto
+    threshold: null
+  logistic_regression:
+    c_grid: [0.01, 0.05, 0.1, 0.5, 1.0]
+    max_iter: 1500
+    threshold: null
+  random_forest:
+    n_estimators: 200
+    depth_grid: [5, 7, 9]
+    min_samples_leaf_grid: [10, 20, 30]
+    max_features: sqrt
+    min_impurity_decrease: 0.0001
+    threshold: null
+  gradient_boosting:
+    learning_rate_grid: [0.03, 0.05]
+    max_depth_grid: [3, 4]
+    min_samples_leaf_grid: [20, 40]
+    l2_regularization_grid: [1.0, 5.0, 10.0]
+    max_iter: 300
+    early_stopping: true
+    n_iter_no_change: 10
+    validation_fraction: 0.15
+    threshold: null
+
+evaluation:
+  pos_label: 1
+
+explanation:
+  max_anomalies_to_explain: 200
+  top_k_contributing_features: 5
+  max_evidence_lines: 5
+
+logging:
+  level: INFO
+  log_to_file: true

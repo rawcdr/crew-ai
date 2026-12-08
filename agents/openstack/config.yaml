@@ -1,0 +1,82 @@
+agent:
+  id: openstack_agent
+  dataset: OpenStack
+
+paths:
+  archive_path: zipped_datasets/OpenStack.tar.gz
+  raw_dir: datasets/OpenStack/raw
+  processed_dir: datasets/OpenStack/processed
+  labels_file: datasets/OpenStack/raw/anomaly_labels.txt
+  outputs_dir: outputs/openstack
+  reports_dir: outputs/openstack/reports
+  models_dir: outputs/openstack/models
+  predictions_dir: outputs/openstack/predictions
+  explanations_dir: outputs/openstack/explanations
+  plots_dir: outputs/openstack/plots
+  logs_dir: outputs/openstack/logs
+
+reproducibility:
+  seed: 42
+
+device:
+  preference: auto  # "auto", "cuda", or "cpu"
+
+preprocessing:
+  chunk_size: 100000
+  train_ratio: 0.60
+  val_ratio: 0.20
+  test_ratio: 0.20
+  split_strategy: chronological  # Falls back to stratified when abnormal instances all occur in one window
+  max_lines: null
+
+drain3:
+  sim_th: 0.5
+  depth: 4
+  max_children: 100
+
+features:
+  max_seq_len: 64
+  truncation: tail
+  scale_features: true
+  window_size: "1min"
+
+models:
+  selected: all  # "pca", "isolation_forest", "lstm", "both" (pca + lstm), or "all"
+  threshold_method: quantile  # Unsupervised normal validation quantile (avoids overfitting to 2 val positives)
+  threshold_quantile: 0.99
+  pca:
+    variance_target: 0.95
+    n_components: null
+    whiten: false
+    threshold: null
+  isolation_forest:
+    n_estimators: 200
+    max_samples: 1024
+    contamination: auto
+    threshold: null
+  lstm:
+    embedding_dim: 32
+    hidden_dim: 64
+    num_layers: 2
+    dropout: 0.1
+    learning_rate: 0.002
+    weight_decay: 0.0001
+    batch_size: 128
+    epochs: 15
+    early_stopping_patience: 4
+    sequence_length: 64
+    top_k_candidates: 5
+    aggregation: mean
+    threshold: null
+
+evaluation:
+  pos_label: 1
+
+explanation:
+  max_anomalies_to_explain: 200
+  top_k_contributing_features: 5
+  max_evidence_lines: 5
+
+logging:
+  level: INFO
+  log_to_file: true
