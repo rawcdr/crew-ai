@@ -175,13 +175,21 @@ Executes the trained HDFS, BGL, and OpenStack agents (no retraining), publishes 
 .\.venv\Scripts\python.exe -m simulation.runner --mode synthetic --skip-llm
 ```
 
-### Start the FastAPI Backend
+### Start the Web Dashboard & FastAPI Backend
 
 ```powershell
 .\.venv\Scripts\uvicorn.exe backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Explore endpoints interactively at `http://127.0.0.1:8000/docs`, or read [docs/api.md](docs/api.md) and [docs/architecture.md](docs/architecture.md).
+- **LOGPULSE Web Dashboard:** `http://127.0.0.1:8000/` (Overview, Interactive Root-Cause Evidence Graph, Live Raw Log Tester, Natural Language Advisor Q&A, and Model Benchmarks)
+- **Interactive OpenAPI / Swagger UI:** `http://127.0.0.1:8000/docs`
+
+Or run via Docker:
+```powershell
+docker compose up --build
+```
+
+Read [docs/api.md](docs/api.md) and [docs/architecture.md](docs/architecture.md) for endpoint and architecture details.
 
 ### Run Platform & Agent Tests
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Dict, List, Literal
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -16,6 +16,8 @@ class AdvisorRecommendation(BaseModel):
     action: str
     priority: Literal["immediate", "high", "medium", "low"]
     rationale: str
+    confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    expected_recovery_time: Optional[str] = None
     automated_execution: bool = False
 
 
@@ -37,5 +39,22 @@ class AdvisorResponse(BaseModel):
     potential_impact: str
     future_risk: str
     recommendations: List[AdvisorRecommendation] = Field(default_factory=list)
+    limitations: List[str] = Field(default_factory=list)
+    generated_at: datetime
+
+
+class AdvisorQueryResponse(BaseModel):
+    """Natural-language Q&A response grounded across stored incidents, events, and predictions."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str
+    provider: str
+    model_used: str
+    used_fallback: bool = False
+    answer: str
+    referenced_incidents: List[str] = Field(default_factory=list)
+    supporting_evidence: List[str] = Field(default_factory=list)
+    recommended_actions: List[AdvisorRecommendation] = Field(default_factory=list)
     limitations: List[str] = Field(default_factory=list)
     generated_at: datetime

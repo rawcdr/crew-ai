@@ -1,0 +1,14 @@
+services:
+  logpulse:
+    build: .
+    container_name: logpulse-platform
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - LOGPULSE_DATABASE_URL=sqlite:///outputs/logpulse.db
+    volumes:
+      - ./outputs:/app/outputs
+      - ./datasets:/app/datasets:ro
+    restart: unless-stopped

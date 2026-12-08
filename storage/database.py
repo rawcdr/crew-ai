@@ -55,8 +55,13 @@ class LogPulseStorage:
             is_synthetic=row.is_synthetic,
         )
 
-    def _incident_from_orm(self, row: IncidentRecord, include_events: bool = True) -> Incident:
-        ev_list = [self._event_from_orm(e) for e in row.events] if include_events else []
+    def _incident_from_orm(self, row: IncidentRecord, include_events: bool = True, session: Optional[Session] = None) -> Incident:
+        ev_rows = list(row.events) if include_events else []
+        if include_events and session is not None and not ev_rows and row.event_ids_json:
+            ev_rows = list(
+                session.execute(select(EventRecord).where(EventRecord.event_id.in_(row.event_ids_json))).scalars().all()
+            )
+        ev_list = [self._event_from_orm(e) for e in ev_rows] if include_events else []
         breakdown = RiskBreakdown.model_validate(row.risk_breakdown_json) if row.risk_breakdown_json else None
         candidates = [RootCauseCandidate.model_validate(c) for c in (row.root_cause_candidates_json or [])]
         return Incident(
@@ -278,7 +283,7 @@ class LogPulseStorage:
     def get_incident(self, incident_id: str) -> Optional[Incident]:
         with self.SessionLocal() as session:
             row = session.get(IncidentRecord, incident_id)
-            return self._incident_from_orm(row) if row is not None else None
+            return self._incident_from_orm(row, session=session) if row is not None else None
 
     def list_incidents(
         self,
@@ -294,7 +299,7 @@ class LogPulseStorage:
                 stmt = stmt.where(IncidentRecord.severity == severity.lower())
             stmt = stmt.limit(limit)
             rows = session.execute(stmt).scalars().all()
-            return [self._incident_from_orm(r) for r in rows]
+            return [self._incident_from_orm(r, session=session) for r in rows]
 
     def get_prediction(self, prediction_id: str) -> Optional[PredictionResult]:
         with self.SessionLocal() as session:

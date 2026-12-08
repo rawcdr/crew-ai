@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from schemas.advisor import AdvisorResponse
+from schemas.advisor import AdvisorQueryResponse, AdvisorResponse
 from schemas.events import NormalizedEvent
 from schemas.incidents import Incident
 from schemas.predictions import PredictionResult
@@ -145,8 +145,43 @@ class AdvisorAnalyzeRequest(BaseModel):
     force_refresh: bool = False
 
 
+class AdvisorQueryRequest(BaseModel):
+    """Natural language operator query payload for ``POST /advisor/ask``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(..., min_length=2)
+    max_incidents: int = Field(default=6, ge=1, le=20)
+
+
+class RawLogsAnalyzeRequest(BaseModel):
+    """Ad-hoc raw log snippet ingestion payload for ``POST /logs/analyze``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    raw_logs: str = Field(..., min_length=1)
+    source_hint: Optional[str] = None
+    is_synthetic: bool = False
+    run_advisor: bool = True
+
+
+class RawLogsAnalyzeResponse(BaseModel):
+    """Live routing, correlation, prediction, and Advisor output for submitted raw logs."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    events_parsed: int
+    domains_triggered: List[str] = Field(default_factory=list)
+    events: List[NormalizedEvent] = Field(default_factory=list)
+    incidents: List[Incident] = Field(default_factory=list)
+    predictions: List[PredictionResult] = Field(default_factory=list)
+    advisories: List[AdvisorResponse] = Field(default_factory=list)
+
+
 __all__ = [
     "AdvisorAnalyzeRequest",
+    "AdvisorQueryRequest",
+    "AdvisorQueryResponse",
     "AdvisorResponse",
     "AgentHealthEntry",
     "AgentsListResponse",
@@ -154,6 +189,8 @@ __all__ = [
     "HealthResponse",
     "IncidentsListResponse",
     "PredictionsListResponse",
+    "RawLogsAnalyzeRequest",
+    "RawLogsAnalyzeResponse",
     "RunAgentRequest",
     "RunAgentResponse",
     "SimulationRunRequest",

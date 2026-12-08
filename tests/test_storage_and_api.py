@@ -309,6 +309,37 @@ def test_fastapi_endpoints_end_to_end(tmp_path: Path) -> None:
         assert rec.status_code == 200
         assert rec.json()["summary"] == adv_body["summary"]
 
+        # 6. Dashboard UI static routes & reports summary
+        dash = client.get("/")
+        assert dash.status_code == 200
+        assert "Telemetry &amp; Incident Activity" in dash.text
+        assert client.get("/static/styles.css").status_code == 200
+        assert client.get("/static/app.js").status_code == 200
+        assert client.get("/reports/summary").status_code == 200
+
+        # 7. Raw log preset + live multi-domain log scanner
+        presets = client.get("/logs/presets")
+        assert presets.status_code == 200
+        assert "cascade_outage" in presets.json()["presets"]
+
+        live = client.post(
+            "/logs/analyze",
+            json={
+                "raw_logs": (
+                    "FATAL 2026-06-15T14:00:00Z R01-M0-N1-C:J02-U01 RAS KERNEL FATAL machine check compute-node-11 rack-01\n"
+                    "ERROR nova.compute.manager [instance: vm-live-11] 2026-06-15T14:01:00Z Timeout attaching cinder volume compute-node-11\n"
+                    "WARN dfs.DataNode$DataXceiver: 2026-06-15T14:02:00Z Receiving block blk_-5566778899 failed: IOException\n"
+                ),
+                "run_advisor": True,
+            },
+        )
+        assert live.status_code == 200
+        live_body = live.json()
+        assert live_body["events_parsed"] == 3
+        assert sorted(live_body["domains_triggered"]) == ["bgl", "hdfs", "openstack"]
+        assert len(live_body["incidents"]) >= 1
+        assert len(live_body["advisories"]) >= 1
+
 
 def test_fastapi_agent_failure_error_handling(tmp_path: Path) -> None:
     db_url = f"sqlite:///{(tmp_path / 'fail_test.db').as_posix()}"
@@ -332,3 +363,11 @@ def test_fastapi_agent_failure_error_handling(tmp_path: Path) -> None:
         assert bjson["batch_status"] == "partial"
         assert "bgl" in bjson["agents_failed"]
         assert sorted(bjson["agents_succeeded"]) == ["hdfs", "openstack"]
+
+        # Natural language Q&A deterministic fallback works even when LLM is down
+        qa = client.post("/advisor/ask", json={"question": "Why did hdfs fail?"})
+        assert qa.status_code == 200
+        qjson = qa.json()
+        assert qjson["used_fallback"] is True
+        assert "Matched" in qjson["answer"]
+        assert all(not r["automated_execution"] for r in qjson["recommended_actions"])

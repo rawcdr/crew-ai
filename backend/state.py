@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import time
 from datetime import datetime, timezone
@@ -12,6 +13,7 @@ from advisor import AdvisorAgent, OpenAICompatibleLLMProvider
 from backend.schemas import (
     AgentHealthEntry,
     HealthResponse,
+    RawLogsAnalyzeResponse,
     RunAgentResponse,
     SimulationRunResponse,
 )
@@ -23,11 +25,12 @@ from intelligence import (
     IncidentRiskEngine,
     RootCauseAnalyzer,
 )
-from schemas.advisor import AdvisorResponse
+from schemas.advisor import AdvisorQueryResponse, AdvisorResponse
 from schemas.events import NormalizedEvent
 from schemas.incidents import Incident
 from schemas.predictions import PredictionResult
 from simulation.fixtures import build_synthetic_cross_system_events
+from simulation.log_scanner import parse_raw_logs_to_events
 from storage import LogPulseStorage
 
 logger = logging.getLogger("logpulse.backend.runtime")
@@ -328,3 +331,73 @@ class LogPulseRuntime:
         if existing is None:
             raise KeyError(f"Advisor recommendations for incident {incident_id!r} not found.")
         return existing
+
+    def answer_question(self, question: str, max_incidents: int = 6) -> AdvisorQueryResponse:
+        incidents = self.storage.list_incidents(limit=1000)
+        predictions = self.storage.list_predictions(limit=1000)
+        events = self.storage.list_events(limit=1000)
+        return self.advisor.answer_question(
+            question=question,
+            incidents=incidents,
+            predictions=predictions,
+            events=events,
+            max_incidents=max_incidents,
+        )
+
+    def analyze_raw_logs(
+        self,
+        raw_logs: str,
+        source_hint: Optional[str] = None,
+        is_synthetic: bool = False,
+        run_advisor: bool = True,
+    ) -> RawLogsAnalyzeResponse:
+        parsed_events = parse_raw_logs_to_events(
+            raw_logs=raw_logs,
+            source_hint=source_hint,
+            is_synthetic=is_synthetic,
+        )
+        pub_res = self.orchestrator.event_bus.publish_batch(parsed_events)
+        accepted_events = list(pub_res["events"])
+        incidents, predictions, advisories = self.ingest_and_analyze(
+            accepted_events,
+            correlate=True,
+            predict=True,
+            run_advisor=run_advisor,
+        )
+        # If events already existed in DB with exact IDs, reload touched incidents cleanly
+        if not incidents and accepted_events:
+            seen_inc_ids = set()
+            all_inc = self.storage.list_incidents(limit=1000)
+            ev_ids = {e.event_id for e in accepted_events}
+            for inc in all_inc:
+                if ev_ids & set(inc.event_ids):
+                    incidents.append(inc)
+                    seen_inc_ids.add(inc.incident_id)
+            if run_advisor and incidents:
+                for inc in incidents:
+                    advisories.append(self.analyze_incident(inc.incident_id))
+
+        return RawLogsAnalyzeResponse(
+            events_parsed=len(accepted_events),
+            domains_triggered=sorted({ev.agent_name for ev in accepted_events}),
+            events=accepted_events,
+            incidents=incidents,
+            predictions=predictions,
+            advisories=advisories,
+        )
+
+    def get_reports_summary(self) -> Dict[str, Any]:
+        reports_dir = Path(self.config["outputs"]["resolved_reports_dir"])
+        summary: Dict[str, Any] = {}
+        for name in (
+            "individual_agents_report",
+            "correlation_report",
+            "incident_evaluation_report",
+            "prediction_evaluation_report",
+            "advisor_evaluation_report",
+            "system_reliability_report",
+        ):
+            p = reports_dir / f"{name}.json"
+            if p.exists():
+                summary[name] = json.loads(p.read_text(encoding="utf-8"))
+        return summary

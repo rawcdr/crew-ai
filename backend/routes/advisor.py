@@ -6,7 +6,12 @@ from typing import Optional
 
 from fastapi import APIRouter, Body, HTTPException, Request
 
-from backend.schemas import AdvisorAnalyzeRequest, AdvisorResponse
+from backend.schemas import (
+    AdvisorAnalyzeRequest,
+    AdvisorQueryRequest,
+    AdvisorQueryResponse,
+    AdvisorResponse,
+)
 
 router = APIRouter(tags=["Advisor Agent"])
 
@@ -41,3 +46,15 @@ def get_recommendations(incident_id: str, request: Request) -> AdvisorResponse:
         return request.app.state.runtime.get_recommendations(incident_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post(
+    "/advisor/ask",
+    response_model=AdvisorQueryResponse,
+    summary="Ask natural language questions across stored LOGPULSE incidents and logs",
+)
+def ask_advisor(request: Request, payload: AdvisorQueryRequest) -> AdvisorQueryResponse:
+    return request.app.state.runtime.answer_question(
+        question=payload.question,
+        max_incidents=payload.max_incidents,
+    )

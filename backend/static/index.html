@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LOGPULSE — Multi-Agent Log Intelligence Console</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand">
+          <div class="brand-mark">LP</div>
+          <div>
+            <div class="brand-title">LOGPULSE</div>
+            <div class="brand-sub">Multi-Agent Log Console</div>
+          </div>
+        </div>
+
+        <input id="globalSearch" class="jump-box" type="search" placeholder="Filter: incidents, entities, logs..." />
+
+        <nav class="nav-list">
+          <button class="nav-btn active" data-tab="overview">
+            <span class="nav-dot"></span> Overview
+          </button>
+          <button class="nav-btn" data-tab="incidents">
+            <span class="nav-dot"></span> Incidents &amp; Evidence Graph
+          </button>
+          <button class="nav-btn" data-tab="tester">
+            <span class="nav-dot"></span> Live Log Tester
+          </button>
+          <button class="nav-btn" data-tab="advisor">
+            <span class="nav-dot"></span> Advisor &amp; NL Chat
+          </button>
+          <button class="nav-btn" data-tab="predictions">
+            <span class="nav-dot"></span> Predictions &amp; Models
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="op-card">
+          <div class="op-avatar">LP</div>
+          <div>
+            <div class="op-name">operator (session)</div>
+            <div class="op-meta" id="sidebarAdvisorMeta">LOGPULSE Operations</div>
+          </div>
+        </div>
+        <a class="link-btn" href="/docs" target="_blank" rel="noopener">OpenAPI / Swagger UI &rarr;</a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-pane">
+      <header class="topbar">
+        <div>
+          <h1 class="page-title" id="pageTitle">Platform Overview</h1>
+          <p class="page-sub" id="pageSub">Unified HDFS, BGL &amp; OpenStack anomaly correlation, escalation risk &amp; AI advisor</p>
+        </div>
+        <div class="topbar-controls">
+          <span class="status-pill" id="lastUpdated">Updated --</span>
+          <select id="autoRefreshSelect" class="select-input" style="width:auto; padding:6px 10px; font-size:12px;">
+            <option value="0">Auto: Off</option>
+            <option value="15">Auto: 15s</option>
+            <option value="30">Auto: 30s</option>
+          </select>
+          <button class="btn" id="btnRefreshAll">Refresh</button>
+          <button class="btn btn-lime" id="btnRunSynthetic">+ Run Demo Cascade</button>
+        </div>
+      </header>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section id="tab-overview" class="view-section active">
+        <div class="overview-grid">
+          <div class="stack-col">
+            <!-- Dark Hero Analytics Card -->
+            <div class="hero-card">
+              <div class="hero-header">
+                <div>
+                  <div class="hero-kicker">Telemetry &amp; Incident Activity</div>
+                  <div class="hero-sublabel">Total Correlated Incidents</div>
+                  <div class="hero-kpi-big" id="heroIncidentsCount">--</div>
+                </div>
+                <div class="hero-mini-stats">
+                  <div class="hero-stat-box">
+                    <div class="lbl">Events Ingested</div>
+                    <div class="val" id="heroEventsCount">--</div>
+                  </div>
+                  <div class="hero-stat-box">
+                    <div class="lbl">Predictions Active</div>
+                    <div class="val" id="heroPredCount">--</div>
+                  </div>
+                  <div class="hero-stat-box">
+                    <div class="lbl">Severity Split</div>
+                    <div class="val mono" id="heroSeveritySplit">--</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hero-chart-box">
+                <svg id="heroTrendSvg" viewBox="0 0 640 165" width="100%" height="165" aria-label="Incident risk trend"></svg>
+              </div>
+
+              <div class="hero-footer">
+                <div>
+                  <span style="font-size:12px; color:#a6ad9f;">Specialist Agents:</span>
+                  <strong id="heroActiveAgents" style="margin:0 8px 0 4px;">3</strong>
+                  <span class="lime-text" id="heroHeartbeat" style="font-size:12.5px; font-weight:600;">Heartbeat healthy</span>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-lime" id="heroBtnTestLogs">+ Test Raw Logs</button>
+                  <button class="btn btn-dark-ghost" id="heroBtnInspect">Inspect Incidents &rarr;</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Findings Table -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">Recent Incidents &amp; Evidence Findings</h2>
+                  <span class="card-meta">Click any row to open root-cause evidence graph &amp; Advisor remediation</span>
+                </div>
+                <button class="btn" id="btnJumpAllIncidents" style="font-size:12px; padding:6px 10px;">View all &rarr;</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Incident &amp; Entity</th>
+                      <th>Agents / Origin</th>
+                      <th>Log Evidence Snippet</th>
+                      <th>Risk</th>
+                      <th>Severity</th>
+                    </tr>
+                  </thead>
+                  <tbody id="overviewIncidentsBody">
+                    <tr><td colspan="5" class="card-meta">Loading incidents...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Telemetry Column -->
+          <div class="stack-col">
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title">Incident Severity Distribution</h2>
+                <span class="card-meta" id="donutTotalLabel">Total: --</span>
+              </div>
+              <div class="donut-wrap">
+                <svg id="severityDonutSvg" viewBox="0 0 180 180" width="160" height="160"></svg>
+                <div class="legend-grid" id="severityLegend"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title">Agent Pipeline &amp; Readiness</h2>
+                <span class="card-meta">5-Agent Stack</span>
+              </div>
+              <div class="list-rows" id="agentLifecycleList"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title">Runtime Telemetry</h2>
+                <span class="card-meta">Live Infra</span>
+              </div>
+              <div class="list-rows" id="runtimeTelemetryList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: INCIDENTS & EVIDENCE GRAPH -->
+      <section id="tab-incidents" class="view-section">
+        <div class="card" style="margin-bottom:18px;">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Select Incident to Inspect</h2>
+              <span class="card-meta">Interactive Root-Cause Evidence Graph &amp; Cross-System Timeline</span>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <select id="incidentSelector" class="select-input" style="min-width:340px; width:auto;"></select>
+              <button class="btn btn-lime" id="btnRunIncidentAdvisor">Generate / Refresh Advisor</button>
+            </div>
+          </div>
+          <div id="incidentGraphWrap" class="graph-box"></div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Ranked Root-Cause Candidates &amp; Risk Breakdown</h2>
+              <span class="card-meta" id="incDetailRiskBadge">Risk: --</span>
+            </div>
+            <div id="rootCauseContainer"></div>
+            <div id="riskBreakdownContainer" style="margin-top:14px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Chronological Event Timeline &amp; Raw Logs</h2>
+              <span class="card-meta" id="incDetailTimelineCount">-- events</span>
+            </div>
+            <div id="incidentTimelineContainer"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: LIVE RAW LOG TESTER -->
+      <section id="tab-tester" class="view-section">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Live Raw Log Analyzer</h2>
+                <span class="card-meta">Paste HDFS, BGL, OpenStack, or mixed cascade logs to test end-to-end</span>
+              </div>
+            </div>
+            <div class="chip-row" id="logPresetChips"></div>
+            <textarea id="rawLogsTextarea" class="log-input" rows="11" placeholder="Paste raw log lines here..."></textarea>
+            <div style="display:flex; gap:10px; align-items:center; margin-top:12px; flex-wrap:wrap;">
+              <select id="sourceHintSelect" class="select-input" style="width:auto;">
+                <option value="">Domain Routing: Auto-Detect</option>
+                <option value="hdfs">Force HDFS</option>
+                <option value="bgl">Force BGL</option>
+                <option value="openstack">Force OpenStack</option>
+              </select>
+              <label style="font-size:12.5px; display:inline-flex; align-items:center; gap:6px;">
+                <input type="checkbox" id="chkTesterAdvisor" checked /> Run Advisor Agent
+              </label>
+              <button class="btn btn-lime" id="btnAnalyzeRawLogs">Analyze Logs Now &rarr;</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Live Detection, Correlation &amp; Advice Output</h2>
+              <span class="card-meta" id="testerStatusMeta">Ready</span>
+            </div>
+            <div id="testerResultContainer">
+              <p class="card-meta">Choose a preset or paste logs on the left and click <strong>Analyze Logs Now</strong> to see routing, anomaly scores, correlated incidents, escalation forecast, and safe remediation steps.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ADVISOR & NATURAL LANGUAGE CHAT -->
+      <section id="tab-advisor" class="view-section">
+        <div class="card" style="margin-bottom:18px;">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Ask LOGPULSE (Natural Language Log &amp; Incident Q&amp;A)</h2>
+              <span class="card-meta">Grounded directly in persisted incidents, raw log evidence &amp; predictions</span>
+            </div>
+          </div>
+          <div class="chip-row">
+            <button class="preset-chip qa-sample">What's happening across all systems right now?</button>
+            <button class="preset-chip qa-sample">Why did INC-0059 fail across BGL, OpenStack, and HDFS?</button>
+            <button class="preset-chip qa-sample">Which HDFS blocks have failures and what should we inspect?</button>
+            <button class="preset-chip qa-sample">What is the predicted escalation risk and next safe action?</button>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <input id="nlQueryInput" class="text-input" type="text" placeholder="Ask a question: e.g. 'Why is compute-node-042 failing and what should I do first?'" />
+            <button class="btn btn-lime" id="btnAskAdvisor" style="white-space:nowrap;">Ask Advisor</button>
+          </div>
+          <div id="nlQueryAnswerBox" style="margin-top:16px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Stored Incident Advisor Reports &amp; Actionable Playbooks</h2>
+              <span class="card-meta">All recommendations enforce automated_execution = false (human-approved only)</span>
+            </div>
+            <select id="advisorIncidentSelect" class="select-input" style="min-width:300px; width:auto;"></select>
+          </div>
+          <div id="advisorDetailBox"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: PREDICTIONS & MODEL BENCHMARKS -->
+      <section id="tab-predictions" class="view-section">
+        <div class="two-col" style="margin-bottom:18px;">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">BGL 30-Min Chronological Onset Forecaster</h2>
+              <span class="badge badge-low">Trained Precursor Model</span>
+            </div>
+            <div id="bglForecasterBox" class="card-meta">Loading evaluation metrics...</div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Specialist Agent Benchmarks (Phase 1 Held-Out Tests)</h2>
+              <span class="badge badge-neutral">No Retraining Needed</span>
+            </div>
+            <div id="agentBenchmarksBox" class="card-meta">Loading benchmarks...</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Runtime Incident Escalation Forecasts</h2>
+              <span class="card-meta">Explicitly distinguishes trained forecasts from heuristic escalation estimates</span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Prediction ID</th>
+                  <th>Incident</th>
+                  <th>Methodology</th>
+                  <th>Risk Prob.</th>
+                  <th>Pred. Severity</th>
+                  <th>Lead Time</th>
+                  <th>Alert</th>
+                </tr>
+              </thead>
+              <tbody id="predictionsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toastBanner" class="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

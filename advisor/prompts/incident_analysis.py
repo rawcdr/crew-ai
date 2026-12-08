@@ -31,7 +31,7 @@ Return a single valid JSON object with EXACT keys:
   "potential_impact": "operational impact assessment based on affected entities and severity",
   "future_risk": "clear explanation of forecast risk, distinguishing heuristic vs trained forecasts",
   "recommendations": [
-    {"action": "...", "priority": "immediate|high|medium|low", "rationale": "...", "automated_execution": false}
+    {"action": "...", "priority": "immediate|high|medium|low", "rationale": "...", "confidence": 0.85, "expected_recovery_time": "10-20 min", "automated_execution": false}
   ],
   "limitations": ["explicit uncertainties and missing telemetry"]
 }
@@ -54,7 +54,7 @@ def build_incident_prompt_payload(
         "affected_systems": incident.datasets,
         "agent_sources": incident.sources,
         "entity_ids": incident.entity_ids[:20],
-        "event_count": len(incident.events),
+        "event_count": max(len(incident.events), len(incident.event_ids)),
         "severity": incident.severity,
         "incident_risk_score": incident.risk_score,
         "risk_breakdown": incident.risk_breakdown.model_dump() if incident.risk_breakdown else None,
@@ -96,3 +96,24 @@ def render_user_prompt(payload: Dict[str, Any]) -> str:
         "Analyze the following structured LOGPULSE incident and respond ONLY with the JSON object matching the required schema:\n\n"
         + json.dumps(payload, indent=2)
     )
+
+
+ADVISOR_QA_SYSTEM_PROMPT = """You are Agent 5 (LOGPULSE Natural Language Advisor).
+You answer operator questions about system logs, detected anomalies, correlated incidents, escalation forecasts, and remediation actions using ONLY the provided telemetry summary.
+
+STRICT RULES:
+1. Cite ONLY observed incident IDs, entity IDs, metrics, and log lines present in the provided context.
+2. Separate observed facts from inferred correlations or heuristic forecasts.
+3. Never propose automatic execution; set automated_execution=false on every action.
+
+Return a single valid JSON object with EXACT keys:
+{
+  "answer": "Clear, direct natural language answer grounded in the telemetry context",
+  "referenced_incidents": ["INC-..."],
+  "supporting_evidence": ["verbatim log evidence lines or metric citations"],
+  "recommended_actions": [
+    {"action": "...", "priority": "immediate|high|medium|low", "rationale": "...", "confidence": 0.85, "expected_recovery_time": "10-20 min", "automated_execution": false}
+  ],
+  "limitations": ["any uncertainty or scope caveat"]
+}
+"""

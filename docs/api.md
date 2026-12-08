@@ -93,3 +93,22 @@ Every returned recommendation enforces `automated_execution: false`.
 
 #### `GET /advisor/recommendations/{incident_id}`
 Retrieves the persisted `AdvisorResponse` for `incident_id` (`404` if not yet analyzed).
+
+#### `POST /advisor/ask`
+Natural language Q&A endpoint querying across stored events, incidents, root-cause candidates, and forecasts (`AdvisorQueryRequest`: `{"question": "...", "max_incidents": 6}`). Always sets `automated_execution: false` on any suggested actions and falls back deterministically if the LLM is unavailable.
+
+---
+
+### Live Raw Log Tester & Dashboard UI
+
+#### `GET /`
+Serves the LOGPULSE Web Dashboard UI (`backend/static/index.html`).
+
+#### `GET /logs/presets`
+Lists ready-to-demo raw log presets (`cascade_outage`, `hdfs_write_failure`, `openstack_vm_stall`, `bgl_hardware_burst`).
+
+#### `POST /logs/analyze`
+Parses pasted raw logs (`RawLogsAnalyzeRequest`), routes lines to `hdfs`, `bgl`, or `openstack`, publishes to `InMemoryEventBus`, updates correlated incidents and forecasts, optionally runs `AdvisorAgent`, and persists everything to SQLite.
+
+#### `GET /reports/summary`
+Returns the latest platform evaluation JSON reports from `outputs/logpulse/reports/`.

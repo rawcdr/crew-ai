@@ -8,9 +8,16 @@ from pathlib import Path
 from typing import Optional, Union
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
-from backend.routes import advisor_router, agents_router, intelligence_router, system_router
+from backend.routes import (
+    advisor_router,
+    agents_router,
+    intelligence_router,
+    logs_router,
+    system_router,
+)
 from backend.state import LogPulseRuntime
 
 logger = logging.getLogger("logpulse.backend.app")
@@ -67,6 +74,18 @@ def create_app(
     application.include_router(agents_router)
     application.include_router(intelligence_router)
     application.include_router(advisor_router)
+    application.include_router(logs_router)
+
+    static_dir = Path(__file__).resolve().parent / "static"
+    if static_dir.exists():
+        application.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+    @application.get("/", include_in_schema=False)
+    def serve_dashboard():
+        index_path = static_dir / "index.html"
+        if index_path.exists():
+            return FileResponse(str(index_path))
+        return JSONResponse({"message": "LOGPULSE API running. Visit /docs for OpenAPI."})
 
     return application
 
